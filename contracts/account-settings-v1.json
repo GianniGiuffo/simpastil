@@ -32,6 +32,7 @@
   },
   "revisions": "every applied change takes the next number of the account head counter, so revisions are distinct and increase for the life of the account",
   "keys": {
+    "reminders.repeatMinutes": "integer 0-1438 (0 disables recurring reminders)",
     "reminders.snoozeMinutes": "integer 1-240",
     "reminders.routine.<scheduleUuid>": "{enabled: bool, followUpMinutes: int 1-720 [0..6]} strict",
     "reminders.person.<profileUuid>": "{enabled: bool} strict",

@@ -2,9 +2,44 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value;
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../db/database.dart';
+import '../storage/preference_keys.dart';
+import '../sync/ledger_mode_hint.dart';
 import '../workspace/workspace_access_repository.dart';
 import '../workspace/workspace_context.dart';
+
+/// Offsets are measured from the scheduled instant, never from delivery.
+/// No repeat at the exact cutoff, even if the automatic miss sweep runs late.
+List<int> repeatOffsets({required int interval, required int deadline}) {
+  if (interval < 1 || deadline <= interval || deadline > 1439) return const [];
+  return [
+    for (var minute = interval; minute < deadline; minute += interval) minute,
+  ];
+}
+
+Future<List<int>> readRepeatOffsets(WorkspaceContext context) async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.reload();
+  final owner = context.ownerUserId;
+  final interval = prefs.getInt(repeatMinutesPreferenceKey(owner)) ?? 0;
+  if (interval <= 0 ||
+      prefs.getBool(autoMissEnabledPreferenceKey(owner)) == false) {
+    return const [];
+  }
+  if (!context.isLocal &&
+      !(await LedgerModeHint.read() == true &&
+          await LedgerModeHint.readRecordedMiss())) {
+    return const [];
+  }
+  return repeatOffsets(
+    interval: interval,
+    deadline:
+        prefs.getInt(autoMissDelayPreferenceKey(owner)) ??
+        autoMissDefaultDelayMinutes,
+  );
+}
 
 class ScheduleReminderChoice {
   ScheduleReminderChoice({
@@ -29,14 +64,24 @@ class ScheduleReminderChoice {
 class ReminderPreferences {
   ReminderPreferences({
     this.fullDetails = true,
+    this.repeats = const [],
     Map<String, ScheduleReminderChoice> schedules = const {},
   }) : schedules = Map.unmodifiable(schedules);
   final bool fullDetails;
   final Map<String, ScheduleReminderChoice> schedules;
-  ScheduleReminderChoice choiceFor(String? scheduleId) =>
-      schedules[scheduleId] ?? ScheduleReminderChoice();
+  final List<int> repeats;
+  late final _defaultChoice = ScheduleReminderChoice(followUpMinutes: repeats);
+
+  ScheduleReminderChoice choiceFor(String? scheduleId) {
+    final choice = schedules[scheduleId];
+    if (choice == null) return _defaultChoice;
+    if (repeats.isEmpty || !choice.enabled) return choice;
+    return _defaultChoice;
+  }
+
   Map<String, Object> toJson() => {
     'fullDetails': fullDetails,
+    if (repeats.isNotEmpty) 'repeatOffsets': repeats,
     'schedules': {
       for (final id in schedules.keys.toList()..sort())
         id: schedules[id]!.toJson(),
@@ -64,6 +109,7 @@ class ReminderPreferencesRepository {
     )..where((row) => row.workspaceId.equals(context.workspaceId))).get();
     return ReminderPreferences(
       fullDetails: settings?.fullDetails ?? true,
+      repeats: await readRepeatOffsets(context),
       schedules: {
         for (final row in rows)
           row.scheduleId: ScheduleReminderChoice(

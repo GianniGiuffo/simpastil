@@ -646,7 +646,7 @@ export const openApiDocument = {
       },
       AccountSettingKeyV1: {
         type: 'string', maxLength: 128,
-        pattern: '^(reminders\\.snoozeMinutes|reminders\\.(routine|person)\\.[0-9a-f-]{36}|recordedBy|asNeeded\\.inStats|medications\\.siblingDetection|today\\.noticesLater|appearance\\.(text|colors)|language)$',
+        pattern: '^(reminders\\.(snoozeMinutes|repeatMinutes)|reminders\\.(routine|person)\\.[0-9a-f-]{36}|recordedBy|asNeeded\\.inStats|medications\\.siblingDetection|today\\.noticesLater|appearance\\.(text|colors)|language)$',
         description: 'Allowlisted setting key. Each key has its own strict value schema, listed in contracts/account-settings-v1.json. An unknown key is refused with SETTINGS_KEY_UNKNOWN.',
       },
       AccountSettingsPageV1: {

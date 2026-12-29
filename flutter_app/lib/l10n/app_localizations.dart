@@ -9731,6 +9731,36 @@ abstract class AppLocalizations {
   /// **'Could not load the streak and charts'**
   String get tr_trendsCouldNotLoad;
 
+  /// No description provided for @lab_repeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat reminders'**
+  String get lab_repeat;
+
+  /// No description provided for @lab_repeatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me while a dose is pending. Stops before the missed-dose deadline.'**
+  String get lab_repeatHint;
+
+  /// No description provided for @lab_repeatEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat every'**
+  String get lab_repeatEvery;
+
+  /// No description provided for @lab_repeatTooLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an interval shorter than the missed-dose delay.'**
+  String get lab_repeatTooLate;
+
+  /// No description provided for @lab_repeatPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra reminders at {offsets} min after the scheduled time.'**
+  String lab_repeatPreview(String offsets);
+
   /// No description provided for @settings_autoMissRecordTitle.
   ///
   /// In en, this message translates to:

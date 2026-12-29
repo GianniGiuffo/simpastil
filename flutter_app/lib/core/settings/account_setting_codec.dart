@@ -5,6 +5,7 @@ import '../storage/appearance_preferences.dart';
 /// Names of the wire keys, identical to `contracts/account-settings-v1.json`,
 /// the server zod allowlist and the OpenAPI document.
 abstract final class AccountSettingKeys {
+  static const repeatMinutes = 'reminders.repeatMinutes';
   static const snoozeMinutes = 'reminders.snoozeMinutes';
   static const routinePrefix = 'reminders.routine.';
   static const personPrefix = 'reminders.person.';
@@ -17,6 +18,7 @@ abstract final class AccountSettingKeys {
   static const language = 'language';
 
   static const fixed = <String>[
+    repeatMinutes,
     snoozeMinutes,
     recordedBy,
     asNeededInStats,
@@ -44,7 +46,8 @@ abstract final class AccountSettingKeys {
   /// Which group a person recognizes the key by, used by the "came along"
   /// note. The values are l10n selectors, not display text.
   static String groupOf(String key) {
-    if (key == snoozeMinutes || isEntityKey(key)) return 'reminders';
+    if (key == repeatMinutes || key == snoozeMinutes || isEntityKey(key))
+      return 'reminders';
     if (key == recordedBy) return 'recordedBy';
     if (key == asNeededInStats || key == siblingDetection) return 'medications';
     if (key == noticesLater) return 'notices';
@@ -116,6 +119,9 @@ class AccountSettingCodec {
   /// The value, or null when it is not valid. Wrapped in a record so a valid
   /// `false` is not confused with invalid.
   static (Object?,)? _parseValue(String key, Object raw) {
+    if (key == AccountSettingKeys.repeatMinutes) {
+      return raw is int && raw >= 0 && raw <= 1438 ? (raw,) : null;
+    }
     if (key == AccountSettingKeys.snoozeMinutes) {
       return raw is int && raw >= 1 && raw <= 240 ? (raw,) : null;
     }

@@ -12,7 +12,7 @@ export const ACCOUNT_SETTINGS_MAX_KEYS = 2000;
 export const ACCOUNT_SETTINGS_PAGE_SIZE = 500;
 export const ACCOUNT_SETTINGS_MAX_CHANGES = 100;
 
-export const ACCOUNT_SETTING_KEY_PATTERN = /^(reminders\.snoozeMinutes|reminders\.(routine|person)\.[0-9a-f-]{36}|recordedBy|asNeeded\.inStats|medications\.siblingDetection|today\.noticesLater|appearance\.(text|colors)|language)$/;
+export const ACCOUNT_SETTING_KEY_PATTERN = /^(reminders\.(snoozeMinutes|repeatMinutes)|reminders\.(routine|person)\.[0-9a-f-]{36}|recordedBy|asNeeded\.inStats|medications\.siblingDetection|today\.noticesLater|appearance\.(text|colors)|language)$/;
 
 const Uuid = z.string().uuid();
 const IsoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -63,6 +63,8 @@ export const LanguageSettingSchema = z.union([
 ]);
 
 const FIXED_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
+  // Zero disables automatic follow-ups. The missed-dose deadline stays per device.
+  'reminders.repeatMinutes': z.number().int().min(0).max(1438),
   'reminders.snoozeMinutes': z.number().int().min(1).max(240),
   recordedBy: RecordedBySettingSchema,
   'asNeeded.inStats': z.boolean(),

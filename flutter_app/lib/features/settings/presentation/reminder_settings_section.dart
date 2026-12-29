@@ -8,6 +8,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../../../core/device/battery_optimization.dart';
 import '../../../core/l10n/locale_provider.dart';
 import '../../../core/notifications/notification_plugin.dart';
+import '../../../core/notifications/reminder_preferences.dart'
+    show repeatOffsets;
 import '../../../core/projections/projection_reconciler.dart';
 import '../../../core/session/session_generation_repository.dart';
 import '../../../core/notifications/notification_service.dart';
@@ -49,6 +51,7 @@ class _ReminderSettingsSectionState
   bool _notificationSound = true;
   bool _remindOnThisDevice = true;
   int _snoozeDurationMinutes = _kSnoozeDefaultMinutes;
+  int _repeatMinutes = 0;
   int _autoMissDelayMinutes = autoMissDefaultDelayMinutes;
   PermissionStatus _notifPermStatus = PermissionStatus.denied;
   bool _canScheduleExact = true;
@@ -125,6 +128,8 @@ class _ReminderSettingsSectionState
           prefs.getBool(remindOnThisDevicePreferenceKey(userId)) ?? true;
       _snoozeDurationMinutes = snoozeDurationMinutes;
       _autoMissDelayMinutes = autoMissDelayMinutes;
+      _repeatMinutes = (prefs.getInt(repeatMinutesPreferenceKey(userId)) ?? 0)
+          .clamp(0, 1438);
       _notifPermStatus = status;
       _canScheduleExact = canExact;
     });
@@ -151,6 +156,7 @@ class _ReminderSettingsSectionState
     if (!value) await prefs.remove(autoMissSincePreferenceKey(userId));
     if (!mounted) return;
     setState(() => _autoMissEnabled = value);
+    await _refreshAlarms();
   }
 
   /// Per device on purpose: the switch is not backed up and never syncs, so
@@ -162,6 +168,10 @@ class _ReminderSettingsSectionState
     await prefs.setBool(remindOnThisDevicePreferenceKey(userId), value);
     if (!mounted) return;
     setState(() => _remindOnThisDevice = value);
+    await _refreshAlarms();
+  }
+
+  Future<void> _refreshAlarms() async {
     try {
       final identity = await ref
           .read(sessionGenerationRepositoryProvider)
@@ -212,11 +222,32 @@ class _ReminderSettingsSectionState
     ).write(autoMissDelayPreferenceKey(userId), clamped);
     if (!saved || !mounted) return;
     setState(() => _autoMissDelayMinutes = clamped);
+    await _refreshAlarms();
+  }
+
+  Future<void> _setRepeatMinutes(int value) async {
+    final owner = ref.read(currentUserIdProvider);
+    final gate = ref.read(portablePreferenceGateProvider);
+    final prefs = await SharedPreferences.getInstance();
+    final saved = await PortablePreferenceWriter(
+      prefs,
+      gate: gate,
+    ).write(repeatMinutesPreferenceKey(owner), value);
+    if (!saved || !mounted) return;
+    setState(() => _repeatMinutes = value);
+    await _refreshAlarms();
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final offsets = repeatOffsets(
+      interval: _repeatMinutes,
+      deadline: _autoMissDelayMinutes,
+    );
+    final preview = offsets.length <= 5
+        ? offsets.join(', ')
+        : '${offsets.take(3).join(', ')}, …, ${offsets.last}';
     final notifications = SettingsGroup(
       label: l.settings_notifications,
       children: [
@@ -256,6 +287,35 @@ class _ReminderSettingsSectionState
                 stepMinutes: _kMinutesStep,
                 onChanged: _setAutoMissDelay,
               ),
+            if (_autoMissEnabled && !_serverCannotRecordMisses) ...[
+              SwitchListTile(
+                key: const ValueKey('lab-repeat-reminders'),
+                title: Text(l.lab_repeat),
+                subtitle: Text(
+                  _autoMissDelayMinutes < 2
+                      ? l.lab_repeatTooLate
+                      : l.lab_repeatHint,
+                ),
+                value: _repeatMinutes > 0,
+                onChanged: _autoMissDelayMinutes < 2 && _repeatMinutes == 0
+                    ? null
+                    : (enabled) => _setRepeatMinutes(
+                        enabled ? 15.clamp(1, _autoMissDelayMinutes - 1) : 0,
+                      ),
+              ),
+              if (_repeatMinutes > 0 && _autoMissDelayMinutes > 1)
+                _MinutesPickerRow(
+                  title: l.lab_repeatEvery,
+                  subtitle: offsets.isEmpty
+                      ? l.lab_repeatTooLate
+                      : l.lab_repeatPreview(preview),
+                  value: _repeatMinutes,
+                  minMinutes: 1,
+                  maxMinutes: _autoMissDelayMinutes - 1,
+                  stepMinutes: _kMinutesStep,
+                  onChanged: _setRepeatMinutes,
+                ),
+            ],
             _MinutesPickerRow(
               title: l.settings_snoozeDuration,
               subtitle: l.settings_snoozeSubtitle,

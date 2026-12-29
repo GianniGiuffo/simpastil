@@ -19,6 +19,7 @@ String prnInWidgetPreferenceKey(String userId) => 'prn_in_widget_$userId';
 /// the widget never reads them.
 String autoMissEnabledPreferenceKey(String userId) =>
     'auto_miss_enabled_$userId';
+String repeatMinutesPreferenceKey(String userId) => 'repeat_minutes_$userId';
 String autoMissDelayPreferenceKey(String userId) =>
     'auto_miss_delay_minutes_$userId';
 

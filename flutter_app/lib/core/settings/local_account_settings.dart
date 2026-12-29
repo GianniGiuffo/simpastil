@@ -58,6 +58,7 @@ class LocalAccountSettings {
         announce: false,
       ).write(key, value);
 
+  String get _repeatKey => repeatMinutesPreferenceKey(userId);
   String get _snoozeKey => 'snooze_duration_minutes_$userId';
   String get _siblingKey => 'sibling_detection_mode_$userId';
   static const _localeKey = 'app_locale';
@@ -70,6 +71,8 @@ class LocalAccountSettings {
   Future<Map<String, Object?>> readAll() async {
     final prefs = await _prefs();
     final out = <String, Object?>{};
+    out[AccountSettingKeys.repeatMinutes] = (prefs.getInt(_repeatKey) ?? 0)
+        .clamp(0, 1438);
     final snooze = prefs.getInt(_snoozeKey) ?? accountSnoozeDefaultMinutes;
     out[AccountSettingKeys.snoozeMinutes] = snooze.clamp(1, 240);
 
@@ -138,6 +141,8 @@ class LocalAccountSettings {
       final explicit = switch (key) {
         // A stored value equal to the default is not a choice: older builds
         // (and the Reminders page) wrote the defaults just by being opened.
+        AccountSettingKeys.repeatMinutes =>
+          stored(_repeatKey) && (value != 0 || chosen(_repeatKey)),
         AccountSettingKeys.snoozeMinutes =>
           stored(_snoozeKey) &&
               (value != accountSnoozeDefaultMinutes || chosen(_snoozeKey)),
@@ -373,6 +378,8 @@ class LocalAccountSettings {
   Future<bool> apply(String key, Object? value) async {
     final prefs = await _prefs();
     switch (key) {
+      case AccountSettingKeys.repeatMinutes:
+        await _portable(prefs, _repeatKey, value);
       case AccountSettingKeys.snoozeMinutes:
         await _portable(prefs, _snoozeKey, value);
       case AccountSettingKeys.recordedBy:

@@ -8,6 +8,8 @@
     "pageSize": 500
   },
   "valid": [
+    {"name": "Repeat interval", "key": "reminders.repeatMinutes", "value": 15},
+    {"name": "Disable repeating", "key": "reminders.repeatMinutes", "value": 0},
     {
       "name": "snooze-minimum",
       "key": "reminders.snoozeMinutes",
@@ -192,6 +194,7 @@
     }
   ],
   "invalid": [
+    {"name": "Interval outside window", "key": "reminders.repeatMinutes", "value": 1439, "error": "VALIDATION_ERROR"},
     {
       "name": "unknown-key",
       "key": "theme.mode",

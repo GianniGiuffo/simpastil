@@ -653,7 +653,7 @@ class BackupInventory {
       scopedPreferencePattern.hasMatch(key);
 
   static final scopedPreferencePattern = RegExp(
-    r'^(auto_miss_enabled|notification_sound|snooze_duration_minutes|auto_miss_delay_minutes|prn_in_stats|prn_in_widget|sibling_detection_mode)_([a-zA-Z0-9_:-]{1,128})$',
+    r'^(auto_miss_enabled|notification_sound|snooze_duration_minutes|repeat_minutes|auto_miss_delay_minutes|prn_in_stats|prn_in_widget|sibling_detection_mode)_([a-zA-Z0-9_:-]{1,128})$',
   );
   static String? preferenceOwner(String key) =>
       scopedPreferencePattern.firstMatch(key)?.group(2);

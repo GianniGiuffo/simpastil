@@ -5987,6 +5987,25 @@ class AppLocalizationsRo extends AppLocalizations {
       'Nu s-au putut încărca seria de zile și graficele';
 
   @override
+  String get lab_repeat => 'Repetă notificările';
+
+  @override
+  String get lab_repeatHint =>
+      'Reamintește-mi cât timp doza este în așteptare. Se oprește înainte de a marca doza drept omisă.';
+
+  @override
+  String get lab_repeatEvery => 'Repetă la fiecare';
+
+  @override
+  String get lab_repeatTooLate =>
+      'Alege un interval mai scurt decât întârzierea pentru doza omisă.';
+
+  @override
+  String lab_repeatPreview(String offsets) {
+    return 'Notificări suplimentare la $offsets min după ora programată.';
+  }
+
+  @override
   String get settings_autoMissRecordTitle => 'Înregistrează dozele ratate';
 
   @override

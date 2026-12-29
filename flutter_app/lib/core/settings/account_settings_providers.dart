@@ -37,6 +37,7 @@ final accountSettingsAppliedProvider = Provider<AccountSettingsApplied>((ref) {
       }
       final remindersChanged = keys.any(
         (k) =>
+            k == AccountSettingKeys.repeatMinutes ||
             k == AccountSettingKeys.snoozeMinutes ||
             k == AccountSettingKeys.language ||
             AccountSettingKeys.isEntityKey(k),

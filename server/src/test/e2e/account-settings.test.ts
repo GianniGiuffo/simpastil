@@ -63,6 +63,16 @@ describe('account settings over the API', () => {
   });
   const set = (key: string, value: unknown, baseRevision = 0): Change => ({ key, value, baseRevision });
 
+  it('persists Lab repeat intervals and allows turning them off', async () => {
+    const { headers } = await registerUser();
+    const key = 'reminders.repeatMinutes';
+    for (const [revision, minutes] of [15, 1438, 0].entries()) {
+      const result = await put(headers, [set(key, minutes, revision)]);
+      expect(result.statusCode).toBe(200);
+      expect((await get(headers)).json().items).toMatchObject([{ key, value: minutes }]);
+    }
+  });
+
   it('advertises the accountSettings capability', async () => {
     const response = await app.inject({ method: 'GET', url: '/api/v1/capabilities' });
     expect(response.json<{ contracts: Record<string, number> }>().contracts['accountSettings']).toBe(1);
@@ -184,6 +194,7 @@ describe('account settings over the API', () => {
       const { headers } = await registerUser();
       for (const changes of [
         [set('reminders.snoozeMinutes', 0)],
+        ...[-1, 1439, 1.5, '15'].map(value => [set('reminders.repeatMinutes', value)]),
         [set('language', 'ro'), set('language', 'system')],
         [],
       ]) {

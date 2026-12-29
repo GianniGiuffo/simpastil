@@ -2231,6 +2231,18 @@
   "tt_stockAllLabel": "All medications",
   "tf_adherence": "Adherence",
   "tr_trendsCouldNotLoad": "Could not load the streak and charts",
+  "lab_repeat": "Repeat reminders",
+  "lab_repeatHint": "Remind me while a dose is pending. Stops before the missed-dose deadline.",
+  "lab_repeatEvery": "Repeat every",
+  "lab_repeatTooLate": "Choose an interval shorter than the missed-dose delay.",
+  "lab_repeatPreview": "Extra reminders at {offsets} min after the scheduled time.",
+  "@lab_repeatPreview": {
+    "placeholders": {
+      "offsets": {
+        "type": "String"
+      }
+    }
+  },
   "settings_autoMissRecordTitle": "Record missed doses",
   "settings_autoMissRecordSubtitle": "A dose nobody recorded in time is written to the history as missed, on every device. Turning this off does not undo misses already recorded.",
   "settings_autoMissRecordAfter": "Record as missed after",

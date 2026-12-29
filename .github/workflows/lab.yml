@@ -6,9 +6,27 @@ on:
 permissions:
   contents: read
 jobs:
+  backend:
+    if: github.repository == 'GianniGiuffo/simpastil'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TEST_POSTGRES_IMAGE: docker.io/library/postgres:16.15-alpine3.24@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Node and PostgreSQL contract tests
+        working-directory: server
+        run: |
+          source "$NVM_DIR/nvm.sh"
+          nvm install "$(node -p "require('./package.json').engines.node")"
+          npm ci
+          npm run openapi:check
+          npm test -- src/test/contracts/account-settings-contract.test.ts src/test/e2e/account-settings.test.ts
   apk:
     if: github.repository == 'GianniGiuffo/simpastil'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
       SIMPASTIL_ALLOW_UNSIGNED_RELEASE: "1"
@@ -25,7 +43,7 @@ jobs:
           git clone --quiet --depth 1 --branch "$(jq -r .flutter .fvmrc)" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/flutter/bin/flutter" --version
-          sdkmanager "platforms;android-37" "build-tools;36.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;36.0.0"
       - name: Build unsigned isolated APK
         working-directory: flutter_app
         run: |

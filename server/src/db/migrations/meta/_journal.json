@@ -253,6 +253,13 @@
       "when": 1792725940984,
       "tag": "0035_stock_counted_at",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798542247708,
+      "tag": "0036_lab_repeat_reminders",
+      "breakpoints": true
     }
   ]
 }

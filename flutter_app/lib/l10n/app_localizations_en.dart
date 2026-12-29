@@ -5867,6 +5867,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tr_trendsCouldNotLoad => 'Could not load the streak and charts';
 
   @override
+  String get lab_repeat => 'Repeat reminders';
+
+  @override
+  String get lab_repeatHint =>
+      'Remind me while a dose is pending. Stops before the missed-dose deadline.';
+
+  @override
+  String get lab_repeatEvery => 'Repeat every';
+
+  @override
+  String get lab_repeatTooLate =>
+      'Choose an interval shorter than the missed-dose delay.';
+
+  @override
+  String lab_repeatPreview(String offsets) {
+    return 'Extra reminders at $offsets min after the scheduled time.';
+  }
+
+  @override
   String get settings_autoMissRecordTitle => 'Record missed doses';
 
   @override

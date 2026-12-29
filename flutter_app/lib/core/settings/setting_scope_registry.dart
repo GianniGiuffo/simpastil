@@ -24,6 +24,11 @@ class SettingScopeRegistry {
   static const _decls = <SettingDeclaration>[
     // Follow the account.
     SettingDeclaration(
+      'repeatMinutes',
+      SettingScope.account,
+      accountKey: 'reminders.repeatMinutes',
+    ),
+    SettingDeclaration(
       'snoozeLength',
       SettingScope.account,
       accountKey: 'reminders.snoozeMinutes',

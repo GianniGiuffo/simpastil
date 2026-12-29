@@ -427,11 +427,23 @@ class MedicationRepository {
                     row.scheduleId.equals(schedule.id),
               ))
               .getSingleOrNull();
-      if ((kind != 'widget' && deviceChoice?.enabled == false) ||
-          (isFollowUpReminderKind(kind) &&
-              !List<int>.from(
+      if (kind != 'widget' && deviceChoice?.enabled == false) {
+        throw const MedicationCommandBlocked('device_occurrence_unavailable');
+      }
+      if (isFollowUpReminderKind(kind)) {
+        final repeats = await readRepeatOffsets(context);
+        final allowed = repeats.isNotEmpty
+            ? repeats
+            : List<int>.from(
                 jsonDecode(deviceChoice?.followUpMinutesJson ?? '[]') as List,
-              ).contains(int.parse(kind.split(':').last)))) {
+              );
+        if (!allowed.contains(int.parse(kind.split(':').last))) {
+          throw const MedicationCommandBlocked('device_occurrence_unavailable');
+        }
+      }
+      if (kind == 'widget' &&
+          action == MedicationAction.undo &&
+          deliveredStateVersion == 0) {
         throw const MedicationCommandBlocked('device_occurrence_unavailable');
       }
       final commandId = kind == 'widget'
@@ -459,20 +471,25 @@ class MedicationRepository {
               .getSingleOrNull();
       if (prior == null &&
           localReceipt == null &&
-          (occurrence.state != (action == MedicationAction.undo ? 'taken' : 'pending') ||
+          (occurrence.state !=
+                  (action == MedicationAction.undo ? 'taken' : 'pending') ||
               occurrence.stateVersion != deliveredStateVersion)) {
         throw const MedicationCommandBlocked('device_occurrence_unavailable');
       }
       // A stale Take must never turn into Undo (or vice versa). Select the
       // exact event only inside the same guarded transaction as the write.
       String? undoTarget;
-      if (action == MedicationAction.undo && prior == null && localReceipt == null) {
+      if (action == MedicationAction.undo &&
+          prior == null &&
+          localReceipt == null) {
         final heads = headEventsAt(
           await _db.medicationLedgerDao.getEventsForOccurrence(occurrenceId),
           deliveredStateVersion,
-          discardedCommandIds: await _db.medicationLedgerDao.discardedCommandIds(context.ownerUserId),
+          discardedCommandIds: await _db.medicationLedgerDao
+              .discardedCommandIds(context.ownerUserId),
         );
-        if (heads.length != 1 || heads.single.origin == 'legacy_handoff' ||
+        if (heads.length != 1 ||
+            heads.single.origin == 'legacy_handoff' ||
             heads.single.action == 'undo') {
           throw const MedicationCommandBlocked('device_occurrence_unavailable');
         }

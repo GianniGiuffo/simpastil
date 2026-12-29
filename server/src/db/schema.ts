@@ -966,7 +966,7 @@ export const accountSettings = pgTable('account_settings', {
   index('account_settings_user_revision_idx').on(table.userId, table.revision),
   check('account_settings_revision_check', sql`${table.revision} > 0`),
   check('account_settings_value_size_check', sql`${table.value} IS NULL OR octet_length(${table.value}::text) <= 8192`),
-  check('account_settings_key_check', sql`${table.key} ~ '^(reminders\\.snoozeMinutes|reminders\\.(routine|person)\\.[0-9a-f-]{36}|recordedBy|asNeeded\\.inStats|medications\\.siblingDetection|today\\.noticesLater|appearance\\.(text|colors)|language)$'`),
+  check('account_settings_key_check', sql`${table.key} ~ '^(reminders\\.(snoozeMinutes|repeatMinutes)|reminders\\.(routine|person)\\.[0-9a-f-]{36}|recordedBy|asNeeded\\.inStats|medications\\.siblingDetection|today\\.noticesLater|appearance\\.(text|colors)|language)$'`),
 ]);
 
 export const accountSettingsHeads = pgTable('account_settings_heads', {
