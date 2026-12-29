@@ -308,6 +308,27 @@ void main() {
       },
     );
 
+    test(
+      'repeat interval syncs both ways without moving the local cutoff',
+      () async {
+        final key = repeatMinutesPreferenceKey(_uid);
+        final cutoff = autoMissDelayPreferenceKey(_uid);
+        await a.setPref(cutoff, 60);
+        await b.setPref(cutoff, 30);
+        await a.choosePref(key, 17);
+        await a.syncOnce();
+        await b.syncOnce();
+        expect(account.values[AccountSettingKeys.repeatMinutes], 17);
+        expect((await b.read())[AccountSettingKeys.repeatMinutes], 17);
+        expect(b.prefs[cutoff], 30);
+        await b.choosePref(key, 0);
+        await b.syncOnce();
+        await a.syncOnce();
+        expect((await a.read())[AccountSettingKeys.repeatMinutes], 0);
+        expect(a.prefs[cutoff], 60);
+      },
+    );
+
     test('a stored default is not a choice and is not seeded', () async {
       // Older builds and the Reminders page stored the defaults themselves.
       await a.setPref('snooze_duration_minutes_$_uid', 15);

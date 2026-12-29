@@ -1,3 +1,11 @@
+# Simpastil Lab
+
+**[Guida alla prova offline, richiami, widget 4 × 1 e backend separato](LAB.md)**
+
+Questo ramo contiene la variante Android sperimentale. La documentazione originale e i collegamenti alle release ufficiali seguono qui sotto.
+
+---
+
 <p align="center">
   <img src="docs/images/cover.png" alt="Simpastil: offline-first medication tracking for you and the people you care for" width="100%">
 </p>

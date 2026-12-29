@@ -92,6 +92,20 @@ class WidgetPresentationGuardTest {
     }
 
     @Test
+    fun `undo requires a taken dose and the current protected version`() {
+        val taken = scheduled() + mapOf("status" to "taken", "canUndo" to true)
+        assertEquals("2", WidgetPresentationGuard.actionParameters(taken, identity)!!["stateVersion"])
+        for (invalid in listOf(false, "true", 1, null)) {
+            assertNull(WidgetPresentationGuard.actionParameters(taken + ("canUndo" to invalid), identity))
+        }
+        for (state in listOf("missed", "skipped")) {
+            assertNull(WidgetPresentationGuard.actionParameters(taken + ("status" to state), identity))
+        }
+        assertNull(WidgetPresentationGuard.actionParameters(taken + ("stateVersion" to 3), identity))
+        assertNull(WidgetPresentationGuard.actionParameters(taken, identity.copy(grantEpoch = 4)))
+    }
+
+    @Test
     fun `pending buttons deliver the protected version and cannot use legacy or stale IDs`() {
         val valid = scheduled()
         val action = WidgetPresentationGuard.actionParameters(valid, identity)!!

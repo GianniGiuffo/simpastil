@@ -48,7 +48,9 @@ jobs:
         working-directory: flutter_app
         run: |
           flutter pub get --enforce-lockfile
-          flutter build apk --release --no-pub
+          # Let Flutter regenerate the release plugin list without integration_test.
+          flutter build apk --release
+          git diff --exit-code -- pubspec.lock
           apk=$(find build/app/outputs -name '*release*apk' -print -quit)
           test -s "$apk"
           cp "$apk" ../Simpastil-Lab-unsigned.apk
