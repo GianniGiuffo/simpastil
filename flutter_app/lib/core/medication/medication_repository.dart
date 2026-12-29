@@ -370,10 +370,9 @@ class MedicationRepository {
         deliveredStateVersion < 0 ||
         (!const {'widget', 'reminder', 'snooze'}.contains(kind) &&
             !isFollowUpReminderKind(kind)) ||
-        !const {
-          MedicationAction.take,
-          MedicationAction.skip,
-        }.contains(action)) {
+        (action != MedicationAction.take &&
+            action != MedicationAction.skip &&
+            !(kind == 'widget' && action == MedicationAction.undo))) {
       throw const MedicationCommandBlocked('device_action_unproven');
     }
     final identity = ProjectionIdentity.fromContext(context);
@@ -460,9 +459,24 @@ class MedicationRepository {
               .getSingleOrNull();
       if (prior == null &&
           localReceipt == null &&
-          (occurrence.state != 'pending' ||
+          (occurrence.state != (action == MedicationAction.undo ? 'taken' : 'pending') ||
               occurrence.stateVersion != deliveredStateVersion)) {
         throw const MedicationCommandBlocked('device_occurrence_unavailable');
+      }
+      // A stale Take must never turn into Undo (or vice versa). Select the
+      // exact event only inside the same guarded transaction as the write.
+      String? undoTarget;
+      if (action == MedicationAction.undo && prior == null && localReceipt == null) {
+        final heads = headEventsAt(
+          await _db.medicationLedgerDao.getEventsForOccurrence(occurrenceId),
+          deliveredStateVersion,
+          discardedCommandIds: await _db.medicationLedgerDao.discardedCommandIds(context.ownerUserId),
+        );
+        if (heads.length != 1 || heads.single.origin == 'legacy_handoff' ||
+            heads.single.action == 'undo') {
+          throw const MedicationCommandBlocked('device_occurrence_unavailable');
+        }
+        undoTarget = heads.single.id;
       }
       final actualAt = action == MedicationAction.take
           ? (now ?? DateTime.now())
@@ -474,6 +488,7 @@ class MedicationRepository {
         actualAt: actualAt,
         actualTimeKnown: actualAt != null,
         commandIdOverride: commandId,
+        reversesEventId: undoTarget,
         // A scheduled dose names no amount; the reviewed one stands in so the
         // server can count it exactly (see doseAmountOrReviewed).
         amount: action == MedicationAction.take && !context.isLocal

@@ -7,9 +7,9 @@
     android:gravity="center_vertical"
     android:paddingStart="8dp"
     android:paddingEnd="8dp"
-    android:paddingTop="6dp"
-    android:paddingBottom="6dp"
-    android:layout_marginBottom="4dp"
+    android:paddingTop="0dp"
+    android:paddingBottom="0dp"
+    android:layout_marginBottom="0dp"
     android:background="@drawable/widget_card_bg">
 
     <!-- Tilted capsule mark in three tinted layers (fill, medication half,
@@ -76,7 +76,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
-        android:minHeight="32dp"
+        android:minHeight="44dp"
+        android:minWidth="64dp"
         android:gravity="center"
         android:paddingStart="12dp"
         android:paddingEnd="12dp"

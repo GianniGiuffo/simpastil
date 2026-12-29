@@ -103,7 +103,7 @@ internal object WidgetProjectionContract {
         occurrenceId: String,
         action: String,
     ): String {
-        require(action == "take" || action == "skip")
+        require(action == "take" || action == "skip" || action == "undo")
         return "[1,\"$projectionId\",\"$occurrenceId\",\"$action\"]"
     }
 
@@ -118,7 +118,7 @@ internal object WidgetProjectionContract {
         occurrenceId: String, projectionId: String,
         workspaceId: String? = null, grantEpoch: Long? = null, stateVersion: Long? = null,
     ): Map<String, String>? {
-        if ((action != "take" && action != "skip") || activeUserId.isNullOrBlank() ||
+        if ((action != "take" && action != "skip" && action != "undo") || activeUserId.isNullOrBlank() ||
             sessionGeneration < 0 || !isCanonicalUuid(occurrenceId) || !isCanonicalUuid(projectionId)) return null
         val expected = runCatching { widgetProjectionId(activeUserId, sessionGeneration, occurrenceId,
             workspaceId, grantEpoch, stateVersion) }.getOrNull() ?: return null

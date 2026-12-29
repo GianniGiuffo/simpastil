@@ -45,7 +45,7 @@ class WidgetActionPayload {
 WidgetActionPayload? parseWidgetActionUri(Uri? uri) {
   if (uri == null ||
       uri.scheme != 'simpastil' ||
-      !const {'take', 'skip'}.contains(uri.host) ||
+      !const {'take', 'skip', 'undo'}.contains(uri.host) ||
       uri.userInfo.isNotEmpty ||
       uri.hasPort ||
       uri.path.isNotEmpty ||
@@ -114,7 +114,11 @@ WidgetActionPayload? parseWidgetActionUri(Uri? uri) {
     sessionGeneration: generation,
     occurrenceId: occurrenceId,
     projectionId: projectionId,
-    action: uri.host == 'take' ? MedicationAction.take : MedicationAction.skip,
+    action: switch (uri.host) {
+      'take' => MedicationAction.take,
+      'undo' => MedicationAction.undo,
+      _ => MedicationAction.skip,
+    },
     projectionIdentity: identity,
     stateVersion: stateVersion,
   );

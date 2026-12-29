@@ -336,7 +336,7 @@ void _appendOccurrenceDoses({
     }
     final localTime = occurrence.plannedLocalTime ?? '00:00:00';
     // The stored state is shown as it is. A recorded miss reads "missed" and
-    // carries no actions on the widget (only pending doses do).
+    // carries no actions on the widget (only pending and taken doses do).
     final status = switch (occurrence.state) {
       'taken' => 'taken',
       'skipped' => 'skipped',
@@ -366,7 +366,8 @@ void _appendOccurrenceDoses({
           sessionGeneration >= 0 &&
           occurrence.userId == activeUserId &&
           occurrence.provenance == 'exact' &&
-          occurrence.state == 'pending') ...{
+          (occurrence.state == 'pending' ||
+              (projectionIdentity != null && occurrence.state == 'taken'))) ...{
         'active_user_id': activeUserId,
         'session_generation': sessionGeneration,
         'occurrenceId': occurrence.id,

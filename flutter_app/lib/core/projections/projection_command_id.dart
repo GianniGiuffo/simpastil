@@ -127,7 +127,7 @@ String widgetActionCommandKey({
   required String occurrenceId,
   required String action,
 }) {
-  if (!const {'take', 'skip'}.contains(action)) {
+  if (!const {'take', 'skip', 'undo'}.contains(action)) {
     throw ArgumentError.value(action, 'action');
   }
   return jsonEncode([1, projectionId, occurrenceId, action]);

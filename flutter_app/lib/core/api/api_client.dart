@@ -22,7 +22,7 @@ import '../utils/safe_diagnostics.dart';
 
 // ── ApiClient ────────────────────────────────────────────────────────────────
 
-const int simpastilClientBuild = 8;
+const int simpastilClientBuild = 9;
 
 /// The app's primary HTTP client.
 ///

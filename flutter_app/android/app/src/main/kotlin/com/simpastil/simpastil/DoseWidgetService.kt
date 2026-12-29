@@ -65,10 +65,10 @@ internal object WidgetPresentationGuard {
 
     fun actionParameters(row: Map<String, Any?>, current: WidgetGrantIdentity?): Map<String, String>? {
         if (current == null || !canDisplayRow(row, current) || row["rowKind"] != "scheduled" ||
-            row["status"] != "pending" || current.grantEpoch > Int.MAX_VALUE
+            row["status"] !in setOf("pending", "taken") || current.grantEpoch > Int.MAX_VALUE
         ) return null
         return WidgetProjectionContract.actionQueryParameters(
-            action = "take",
+            action = if (row["status"] == "taken") "undo" else "take",
             activeUserId = current.ownerId,
             sessionGeneration = current.grantEpoch.toInt(),
             occurrenceId = row["occurrenceId"] as? String ?: "",
@@ -141,12 +141,20 @@ private class DoseRemoteViewsFactory(
         doses = JSONArray()
         if (snapshot != null && WidgetPresentationGuard.privatePresentation(snapshot.presentationFields())) return
         val candidates = snapshot?.optJSONArray("doses") ?: return
+        // Preserve the supplied order within each group. The first visible
+        // row is an outstanding dose when one exists. Completed rows scroll.
+        val history = mutableListOf<JSONObject>()
         for (index in 0 until candidates.length()) {
             val dose = candidates.optJSONObject(index) ?: continue
             if (WidgetPresentationGuard.canDisplayRow(dose.presentationFields(), identity)) {
-                doses.put(dose)
+                if (dose.optString("status") == "pending" && !dose.optBoolean("isPrn")) {
+                    doses.put(dose)
+                } else {
+                    history.add(dose)
+                }
             }
         }
+        history.forEach { doses.put(it) }
     }
 
     private fun isDarkMode(prefs: android.content.SharedPreferences): Boolean {
@@ -178,7 +186,8 @@ private class DoseRemoteViewsFactory(
         row.setTextViewText(R.id.row_pill, "")
         row.setTextViewText(R.id.row_time, "")
         row.setTextViewText(R.id.row_check, "")
-        row.setOnClickFillInIntent(R.id.row_root, Intent())
+        row.setOnClickFillInIntent(R.id.row_check, Intent())
+        row.setContentDescription(R.id.row_check, "")
         // A collection factory can outlive a native publication or retirement.
         // Recheck before assigning any care label or click target to this row.
         val current = currentProtectedWidgetSnapshot(HomeWidgetPlugin.getData(context))
@@ -186,6 +195,10 @@ private class DoseRemoteViewsFactory(
             current.toString() != snapshotBody
         ) return row
 
+        if (!WidgetProjectionContract.snapshotIsCurrent(
+                HomeWidgetPlugin.getData(context).getString(WidgetProjectionContract.snapshotDayKey, null),
+                java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date()),
+            )) return row
         val dose = doses.getJSONObject(position)
         val fields = dose.presentationFields()
         if (!WidgetPresentationGuard.canDisplayRow(fields, identity)) return row
@@ -276,10 +289,22 @@ private class DoseRemoteViewsFactory(
             return row
         }
 
+        // Only the explicit button is actionable. A scroll or a tap on the
+        // label must never record a dose.
+        val actionIdentity = WidgetPresentationGuard.actionParameters(fields, identity)
+        if (actionIdentity != null) {
+            val action = if (status == "taken") "undo" else "take"
+            val builder = Uri.Builder().scheme("simpastil").authority(action)
+            actionIdentity.forEach { (key, value) -> builder.appendQueryParameter(key, value) }
+            row.setOnClickFillInIntent(R.id.row_check, Intent().apply { data = builder.build() })
+            val label = if (status == "taken") R.string.widget_undo else R.string.widget_take
+            row.setContentDescription(R.id.row_check, context.getString(label) + " " + dose.optString("pill"))
+        }
+
         when (status) {
             "taken" -> {
                 row.setInt(R.id.row_root, "setBackgroundResource", cardBgRes)
-                chip(context.getString(R.string.widget_status_taken), colors.sage, takenBgRes)
+                chip("✓ " + context.getString(R.string.widget_status_taken), colors.sage, takenBgRes)
             }
             "missed" -> {
                 row.setInt(R.id.row_root, "setBackgroundResource", cardBgRes)
@@ -290,16 +315,9 @@ private class DoseRemoteViewsFactory(
                 chip(context.getString(R.string.widget_status_skipped), colors.inkMuted, skippedBgRes)
             }
             else -> {
-                val actionIdentity = WidgetPresentationGuard.actionParameters(fields, identity)
                 if (actionIdentity != null) {
                     row.setInt(R.id.row_root, "setBackgroundResource", highlightRes)
-                    chip(context.getString(R.string.widget_take), colors.onPrimary, takeBtnRes)
-                    val builder = Uri.Builder().scheme("simpastil").authority("take")
-                    actionIdentity.forEach { (key, value) ->
-                        builder.appendQueryParameter(key, value)
-                    }
-                    val fillIntent = Intent().apply { data = builder.build() }
-                    row.setOnClickFillInIntent(R.id.row_root, fillIntent)
+                    chip("○ " + context.getString(R.string.widget_take), colors.onPrimary, takeBtnRes)
                 } else {
                     row.setInt(R.id.row_root, "setBackgroundResource", cardBgRes)
                     chip("—", colors.inkMuted, skippedBgRes)

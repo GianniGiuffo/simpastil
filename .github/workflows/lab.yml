@@ -1,0 +1,42 @@
+name: Simpastil Lab
+on:
+  push:
+    branches: [lab]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    if: github.repository == 'GianniGiuffo/simpastil'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SIMPASTIL_ALLOW_UNSIGNED_RELEASE: "1"
+      FLUTTER_SUPPRESS_ANALYTICS: "true"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
+        with:
+          cache-read-only: false
+      - name: Install pinned Flutter and Android SDK
+        run: |
+          git clone --quiet --depth 1 --branch "$(jq -r .flutter .fvmrc)" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/flutter/bin/flutter" --version
+          sdkmanager "platforms;android-37" "build-tools;36.0.0"
+      - name: Build unsigned isolated APK
+        working-directory: flutter_app
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build apk --release --no-pub
+          apk=$(find build/app/outputs -name '*release*apk' -print -quit)
+          test -s "$apk"
+          cp "$apk" ../Simpastil-Lab-unsigned.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: lab-unsigned
+          path: Simpastil-Lab-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7

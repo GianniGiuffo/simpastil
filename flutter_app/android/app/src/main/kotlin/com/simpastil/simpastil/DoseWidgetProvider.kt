@@ -15,7 +15,6 @@ import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetPlugin
 import java.text.SimpleDateFormat
-import java.time.LocalDateTime
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -82,8 +81,7 @@ class DoseWidgetProvider : AppWidgetProvider() {
         }
 
         for (appWidgetId in appWidgetIds) {
-            val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
-            val views = buildViews(context, raw, appWidgetId, options)
+            val views = buildViews(context, raw, appWidgetId)
             appWidgetManager.updateAppWidget(appWidgetId, views)
             appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.widget_list)
         }
@@ -142,7 +140,7 @@ class DoseWidgetProvider : AppWidgetProvider() {
     ) {
         val prefs = HomeWidgetPlugin.getData(context)
         val raw = currentSnapshot(prefs)
-        val views = buildViews(context, raw, appWidgetId, newOptions)
+        val views = buildViews(context, raw, appWidgetId)
         appWidgetManager.updateAppWidget(appWidgetId, views)
         appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.widget_list)
     }
@@ -171,40 +169,19 @@ class DoseWidgetProvider : AppWidgetProvider() {
         context: Context,
         raw: String?,
         appWidgetId: Int,
-        options: Bundle,
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.dose_widget)
         val colors = WidgetColors(isDarkMode(context))
-        // Portrait size: min width x max height, as the launcher reports it.
-        val widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
-            .takeIf { it > 0 } ?: 250
-        val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
-        val tier = WidgetSky.tier(heightDp)
-
         views.setInt(
             R.id.widget_root,
             "setBackgroundResource",
             if (colors.dark) R.drawable.widget_background_dark else R.drawable.widget_background,
         )
-        views.setTextColor(R.id.widget_title, colors.inkMuted)
-        views.setViewVisibility(
-            R.id.widget_title,
-            if (tier == WidgetTier.SMALL) View.GONE else View.VISIBLE,
-        )
-        views.setTextViewText(R.id.widget_today, context.getString(R.string.widget_today))
-        views.setTextColor(R.id.widget_today, colors.ink)
-        views.setFloat(R.id.widget_today, "setTextSize", if (tier == WidgetTier.SMALL) 15f else 18f)
-        views.setTextColor(R.id.widget_compact_info, colors.ink)
-        views.setInt(
-            R.id.widget_compact_info,
-            "setBackgroundResource",
-            if (colors.dark) R.drawable.widget_summary_bg_dark else R.drawable.widget_summary_bg,
-        )
         views.setTextColor(R.id.widget_empty_text, colors.inkMuted)
         views.setTextColor(R.id.widget_list_empty, colors.inkMuted)
 
         views.setOnClickPendingIntent(
-            R.id.widget_header,
+            R.id.widget_list_empty,
             HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java),
         )
         views.setOnClickPendingIntent(
@@ -239,32 +216,11 @@ class DoseWidgetProvider : AppWidgetProvider() {
             ),
         )
 
-        val now = LocalDateTime.now()
-        val minute = now.hour * 60.0 + now.minute
-        fun sky(marks: List<SkyMark>, empty: Boolean) {
-            val bitmap = WidgetSkyRenderer.renderSky(
-                widthDp = widthDp,
-                heightDp = WidgetSky.skyHeightDp(tier, empty),
-                density = context.resources.displayMetrics.density,
-                colors = colors,
-                date = now.toLocalDate(),
-                minute = minute,
-                marks = marks,
-                tier = tier,
-            )
-            views.setImageViewBitmap(R.id.widget_sky, bitmap)
-        }
         fun message(text: String) {
-            sky(emptyList(), empty = true)
             views.setViewVisibility(R.id.widget_list, View.GONE)
             views.setViewVisibility(R.id.widget_list_empty, View.GONE)
-            views.setViewVisibility(R.id.widget_compact_info, View.GONE)
             views.setViewVisibility(R.id.widget_empty_text, View.VISIBLE)
             views.setTextViewText(R.id.widget_empty_text, text)
-            views.setContentDescription(
-                R.id.widget_header,
-                "${context.getString(R.string.widget_today)}. $text",
-            )
         }
 
         val current = currentProtectedWidgetSnapshot(HomeWidgetPlugin.getData(context))
@@ -284,54 +240,18 @@ class DoseWidgetProvider : AppWidgetProvider() {
 
         // Privacy is independent of app lock. A valid private snapshot exposes
         // only the existing app-open intent, never progress, labels or actions.
-        // The sky itself depends only on the clock, so it carries no care data.
+        // No care data is passed to the launcher in private mode.
         if (WidgetPresentationGuard.privatePresentation(snapshot.presentationFields())) {
             message(context.getString(R.string.widget_open_app))
             return views
         }
 
-        val taken = snapshot.optInt("taken", 0)
-        val total = snapshot.optInt("total", 0)
-        val dosesCount = snapshot.optJSONArray("doses")?.length() ?: 0
-
-        if (total == 0 && dosesCount == 0) {
+        if ((snapshot.optJSONArray("doses")?.length() ?: 0) == 0) {
             message(context.getString(R.string.widget_nothing_scheduled))
-            return views
+        } else {
+            views.setViewVisibility(R.id.widget_empty_text, View.GONE)
+            views.setViewVisibility(R.id.widget_list, View.VISIBLE)
         }
-
-        // Marks come only from rows the collection itself would display.
-        val identity = snapshot.optJSONObject("projectionIdentity")?.let {
-            WidgetPresentationGuard.identity(it.presentationFields())
-        }
-        val marks = mutableListOf<SkyMark>()
-        val statuses = mutableListOf<String?>()
-        snapshot.optJSONArray("doses")?.let { rows ->
-            for (index in 0 until rows.length()) {
-                val row = rows.optJSONObject(index) ?: continue
-                val fields = row.presentationFields()
-                if (!WidgetPresentationGuard.canDisplayRow(fields, identity)) continue
-                if (row.optBoolean("isPrn", false)) continue
-                val status = row.optString("status")
-                statuses += status
-                val m = WidgetSky.minuteOf(row.optString("time")) ?: continue
-                marks += SkyMark(m, WidgetSky.capsuleState(status, false))
-            }
-        }
-
-        val summary = when (val s = WidgetSky.summarize(taken, total, statuses)) {
-            DaySummary.NothingScheduled -> context.getString(R.string.widget_nothing_scheduled)
-            DaySummary.AllRecorded -> context.getString(R.string.widget_all_recorded)
-            is DaySummary.Progress -> context.getString(R.string.widget_taken_of_total, s.taken, s.total)
-        }
-        sky(marks, empty = false)
-        views.setViewVisibility(R.id.widget_empty_text, View.GONE)
-        views.setViewVisibility(R.id.widget_list, View.VISIBLE)
-        views.setViewVisibility(R.id.widget_compact_info, View.VISIBLE)
-        views.setTextViewText(R.id.widget_compact_info, summary)
-        views.setContentDescription(
-            R.id.widget_header,
-            "${context.getString(R.string.widget_today)}. $summary",
-        )
         return views
     }
 }
