@@ -11,7 +11,6 @@ import '../../../core/notifications/notification_plugin.dart';
 import '../../../core/notifications/reminder_preferences.dart'
     show repeatOffsets;
 import '../../../core/projections/projection_reconciler.dart';
-import '../../../core/session/session_generation_repository.dart';
 import '../../../core/notifications/notification_service.dart';
 import '../../../core/storage/portable_preference_writer.dart';
 import '../../../core/storage/preference_keys.dart';
@@ -173,14 +172,8 @@ class _ReminderSettingsSectionState
 
   Future<void> _refreshAlarms() async {
     try {
-      final identity = await ref
-          .read(sessionGenerationRepositoryProvider)
-          .currentIdentity();
-      if (identity == null) return;
       final locale = await ref.read(localeNotifierProvider.future);
-      await ref
-          .read(projectionReconcilerProvider)
-          .reconcile(identity: identity, locale: locale);
+      await ref.read(projectionReconcilerProvider).reconcile(locale: locale);
     } on Object {
       // Saved; the next reconcile applies it.
     }

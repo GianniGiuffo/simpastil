@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/pills/pill_provider.dart';
 import '../l10n/locale_provider.dart';
 import '../projections/projection_reconciler.dart';
-import '../session/session_generation_repository.dart';
 import '../storage/low_stock_dismissal_preference.dart';
 import '../storage/recorded_by_preference.dart';
 import '../theme/theme_provider.dart';
@@ -43,14 +42,8 @@ final accountSettingsAppliedProvider = Provider<AccountSettingsApplied>((ref) {
             AccountSettingKeys.isEntityKey(k),
       );
       if (!remindersChanged) return;
-      final identity = await ref
-          .read(sessionGenerationRepositoryProvider)
-          .currentIdentity();
-      if (identity == null) return;
       final locale = await ref.read(localeNotifierProvider.future);
-      await ref
-          .read(projectionReconcilerProvider)
-          .reconcile(identity: identity, locale: locale);
+      await ref.read(projectionReconcilerProvider).reconcile(locale: locale);
     } on Object {
       // The values are saved; the screens pick them up on their next read.
     }

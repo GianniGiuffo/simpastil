@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:simpastil/core/storage/preference_keys.dart';
 import 'dart:convert';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -142,6 +143,59 @@ void main() {
       ),
     );
   }
+
+  test('Lab repeats stop strictly before the deadline', () {
+    expect(repeatOffsets(interval: 15, deadline: 60), [15, 30, 45]);
+    expect(repeatOffsets(interval: 17, deadline: 60), [17, 34, 51]);
+    expect(repeatOffsets(interval: 5, deadline: 60), hasLength(11));
+    expect(repeatOffsets(interval: 60, deadline: 60), isEmpty);
+    expect(repeatOffsets(interval: 0, deadline: 60), isEmpty);
+  });
+
+  test(
+    'Lab interval replaces alarms, respects the cutoff and stops after Take',
+    () async {
+      final w = fixture.workspace;
+      final owner = w.context.ownerUserId;
+      final prefs = w.preferences;
+      final id = fixture.occurrence.id;
+      List<ReminderProjection> live() => phone.scheduled
+          .where(
+            (r) =>
+                r.occurrenceId == id &&
+                phone.pending.containsKey(r.notificationId),
+          )
+          .toList();
+      await prefs.setInt(autoMissDelayPreferenceKey(owner), 60);
+      await prefs.setInt(repeatMinutesPreferenceKey(owner), 15);
+      await refresh();
+      expect(
+        live().map((r) => r.followUpMinutes ?? 0),
+        unorderedEquals([0, 15, 30, 45]),
+      );
+      await prefs.setInt(repeatMinutesPreferenceKey(owner), 20);
+      await refresh();
+      expect(
+        live().map((r) => r.followUpMinutes ?? 0),
+        unorderedEquals([0, 20, 40]),
+      );
+      final alert = live().firstWhere((r) => r.followUpMinutes == 20);
+      await MedicationRepository(
+        fixture.db,
+        access: w.access,
+        context: w.context,
+      ).applyDeviceAction(
+        occurrenceId: id,
+        projectionId: alert.projectionId,
+        kind: followUpReminderKind(20),
+        action: MedicationAction.take,
+        deliveredStateVersion: alert.stateVersion,
+        now: now,
+      );
+      await refresh();
+      expect(live(), isEmpty);
+    },
+  );
 
   test(
     'local schedule has one default reminder and explicit exact follow-ups',

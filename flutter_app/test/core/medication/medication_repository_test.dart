@@ -177,6 +177,7 @@ void main() {
   test(
     'review validator accepts only current enabled reminder projections',
     () async {
+      SharedPreferences.setMockInitialValues({});
       final fixture = await protectedContext();
       await db
           .into(db.devicePersonReminders)
@@ -347,6 +348,7 @@ void main() {
   test(
     'widget review accepts its exact protected action without notification settings',
     () async {
+      SharedPreferences.setMockInitialValues({});
       final fixture = await protectedContext();
       await db
           .into(db.devicePersonReminders)

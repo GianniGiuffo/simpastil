@@ -423,6 +423,40 @@ void main() {
     );
   });
 
+  test('Lab widget take and undo are state-bound and idempotent', () async {
+    final db = await _seededDb();
+    addTearDown(db.close);
+    await (db.update(db.pills)..where((row) => row.id.equals(_pillId))).write(
+      const PillsCompanion(currentStock: Value(10)),
+    );
+    final take = _actionUri();
+    final undo = _actionUri(action: 'undo', stateVersion: 1);
+    Future<void> tap(Uri uri) =>
+        _dispatchWidgetAction(uri, db: db, access: _access);
+    await tap(undo);
+    expect(
+      await db.medicationLedgerDao.getEventsForOccurrence(_occurrenceId),
+      isEmpty,
+    );
+    await tap(take);
+    expect((await db.pillsDao.getById(_pillId))?.currentStock, 9);
+    await tap(undo);
+    await tap(undo);
+    await tap(take);
+    expect(
+      (await db.medicationLedgerDao.getOccurrenceById(_occurrenceId))?.state,
+      'pending',
+    );
+    expect((await db.pillsDao.getById(_pillId))?.currentStock, 10);
+    expect(
+      await db.medicationLedgerDao.getEventsForOccurrence(_occurrenceId),
+      hasLength(2),
+    );
+    await tap(_actionUri(stateVersion: 2));
+    await tap(undo);
+    expect((await db.pillsDao.getById(_pillId))?.currentStock, 9);
+  });
+
   test('valid action uses one stable command across platform replay', () async {
     final db = await _seededDb();
     addTearDown(db.close);

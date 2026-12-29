@@ -46,8 +46,9 @@ abstract final class AccountSettingKeys {
   /// Which group a person recognizes the key by, used by the "came along"
   /// note. The values are l10n selectors, not display text.
   static String groupOf(String key) {
-    if (key == repeatMinutes || key == snoozeMinutes || isEntityKey(key))
+    if (key == repeatMinutes || key == snoozeMinutes || isEntityKey(key)) {
       return 'reminders';
+    }
     if (key == recordedBy) return 'recordedBy';
     if (key == asNeededInStats || key == siblingDetection) return 'medications';
     if (key == noticesLater) return 'notices';

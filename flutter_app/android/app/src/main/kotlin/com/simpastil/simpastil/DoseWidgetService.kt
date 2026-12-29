@@ -65,7 +65,7 @@ internal object WidgetPresentationGuard {
 
     fun actionParameters(row: Map<String, Any?>, current: WidgetGrantIdentity?): Map<String, String>? {
         if (current == null || !canDisplayRow(row, current) || row["rowKind"] != "scheduled" ||
-            row["status"] !in setOf("pending", "taken") || current.grantEpoch > Int.MAX_VALUE
+            (row["status"] != "pending" && !(row["status"] == "taken" && row["canUndo"] == true)) || current.grantEpoch > Int.MAX_VALUE
         ) return null
         return WidgetProjectionContract.actionQueryParameters(
             action = if (row["status"] == "taken") "undo" else "take",
@@ -304,7 +304,7 @@ private class DoseRemoteViewsFactory(
         when (status) {
             "taken" -> {
                 row.setInt(R.id.row_root, "setBackgroundResource", cardBgRes)
-                chip("✓ " + context.getString(R.string.widget_status_taken), colors.sage, takenBgRes)
+                chip("✓ " + context.getString(if (actionIdentity != null) R.string.widget_undo else R.string.widget_status_taken), colors.sage, takenBgRes)
             }
             "missed" -> {
                 row.setInt(R.id.row_root, "setBackgroundResource", cardBgRes)

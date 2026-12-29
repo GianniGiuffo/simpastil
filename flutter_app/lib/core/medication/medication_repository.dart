@@ -490,7 +490,9 @@ class MedicationRepository {
         );
         if (heads.length != 1 ||
             heads.single.origin == 'legacy_handoff' ||
-            heads.single.action == 'undo') {
+            heads.single.action != 'take' ||
+            heads.single.fromState != 'pending' ||
+            heads.single.userId != context.ownerUserId) {
           throw const MedicationCommandBlocked('device_occurrence_unavailable');
         }
         undoTarget = heads.single.id;
@@ -506,6 +508,9 @@ class MedicationRepository {
         actualTimeKnown: actualAt != null,
         commandIdOverride: commandId,
         reversesEventId: undoTarget,
+        intendedState: action == MedicationAction.undo
+            ? MedicationState.pending
+            : null,
         // A scheduled dose names no amount; the reviewed one stands in so the
         // server can count it exactly (see doseAmountOrReviewed).
         amount: action == MedicationAction.take && !context.isLocal

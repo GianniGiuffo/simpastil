@@ -74,7 +74,7 @@ class SimpastilApp extends ConsumerWidget {
         return ThemeReveal(
           child: MaterialApp.router(
             scaffoldMessengerKey: scaffoldMessengerKey,
-            title: 'Simpastil',
+            title: 'Simpastil Lab',
             debugShowCheckedModeBanner: false,
             locale: localeOverride,
             localizationsDelegates: AppLocalizations.localizationsDelegates,

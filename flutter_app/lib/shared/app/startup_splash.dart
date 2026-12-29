@@ -26,7 +26,7 @@ class StartupSplash extends StatelessWidget {
         ? 'Simpastil nu s-a putut deschide.'
         : 'Simpastil couldn’t open.';
     return MaterialApp(
-      title: 'Simpastil',
+      title: 'Simpastil Lab',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
