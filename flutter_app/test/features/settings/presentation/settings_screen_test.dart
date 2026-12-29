@@ -891,10 +891,73 @@ void main() {
 
     const flag = ValueKey('auto-miss-server-unsupported');
 
+    testWidgets('Lab reminders fit a phone and show the final reminder', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        'auto_miss_enabled_u1': true,
+        'repeat_minutes_u1': 15,
+        'server_medication_ledger_active': true,
+        'server_records_missed_doses': true,
+      });
+      _view(tester, const Size(393, 852));
+      await tester.pumpWidget(
+        await _buildApp(
+          prefs: await SharedPreferences.getInstance(),
+          theme: AppTheme.light(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final preview = find.textContaining('15, 30, 45 min');
+      await tester.scrollUntilVisible(
+        preview,
+        420,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await Scrollable.ensureVisible(tester.element(preview), alignment: 0.79);
+      await tester.pumpAndSettle();
+      expect(preview.hitTestable(), findsOneWidget);
+      await captureReview(tester, 'lab-reminders');
+    });
+
+    testWidgets('Lab repeats can be customised and disabled offline', (
+      tester,
+    ) async {
+      await open(tester, {}, local: true);
+      final prefs = await SharedPreferences.getInstance();
+      expect(find.text('Repeat every'), findsNothing);
+      await tester.tap(find.text('Repeat reminders'));
+      await tester.pumpAndSettle();
+      expect(prefs.getInt('repeat_minutes_u1'), 15);
+      expect(find.textContaining('15, 30, 45 min'), findsOneWidget);
+      await tester.tap(find.text('Repeat every'));
+      await tester.pumpAndSettle();
+      final input = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(input, '60');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(prefs.getInt('repeat_minutes_u1'), 15);
+      await tester.enterText(input, '17');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(prefs.getInt('repeat_minutes_u1'), 17);
+      expect(find.textContaining('17, 34, 51 min'), findsOneWidget);
+      await tester.tap(find.text('Repeat reminders'));
+      await tester.pumpAndSettle();
+      expect(prefs.getInt('repeat_minutes_u1'), 0);
+      expect(find.text('Repeat every'), findsNothing);
+    });
+
     testWidgets('a connected server without recorded misses is flagged', (
       tester,
     ) async {
       await open(tester, {});
+      expect(find.text('Repeat reminders'), findsNothing);
       expect(find.byKey(flag), findsOneWidget);
       expect(find.text('Record as missed after'), findsOneWidget);
     });

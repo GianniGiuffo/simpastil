@@ -6,8 +6,10 @@ Fork sperimentale di [Simpastil 1.3.0](https://github.com/LucaPisl/simpastil/tre
 
 1. Installa l'APK **Simpastil Lab** firmato. Android lo identifica come `com.giannigiuffo.simpastil.lab`. Ha icona, spazio dati, autorizzazioni e firma separati. Se Android propone di aggiornare l'app originale, interrompi l'installazione e verifica il file scelto.
 2. Al primo avvio scegli **On this device**. Usa un profilo e una routine fittizi. Evita di collegare Lab al server abituale o importare un backup reale. Gli avvisi delle due app restano indipendenti.
-3. In **Settings → Reminders** consenti le notifiche e controlla i permessi per le sveglie precise. Attiva **Record missed doses** e imposta **Record as missed after**. Attiva **Repeat reminders** e scegli **Repeat every**. Tocca il valore per inserire i minuti. La schermata mostra un'anteprima.
+3. In **Settings → Reminders** consenti le notifiche, controlla i permessi per le sveglie precise e verifica che **Remind me on this device** sia attivo e che la persona di prova sia inclusa. Per vedere nomi e pulsanti nel widget scegli **Full details**. Attiva **Record missed doses** e imposta **Record as missed after**. Attiva **Repeat reminders** e scegli **Repeat every**. Tocca il valore per inserire i minuti. La schermata mostra un'anteprima.
 4. Per una prova breve scegli una soglia di 6 minuti, ripetizioni ogni 2 minuti e un orario futuro. Verifica gli avvisi all'orario previsto, a +2 e +4 minuti. Non è previsto un richiamo a +6. Ripeti il test con una nuova dose fittizia e registrala subito per verificare la cancellazione dei richiami.
+
+<img src="docs/images/lab-reminders.png" width="320" alt="Schermata dei promemoria con soglia di 60 minuti e richiami a 15, 30 e 45 minuti">
 
 I richiami sono disattivati all'inizio. Attivandoli si propone un intervallo di 15 minuti, ridotto se necessario. L'intervallo vale per le dosi programmate con promemoria attivi. Per esempio, con una soglia di 60 e un intervallo di 15, gli avvisi sono a 0, 15, 30 e 45 minuti. Gli intervalli partono sempre dall'orario programmato. Se la soglia è minore o uguale all'intervallo, la schermata chiede di ridurlo e non vengono generati richiami. **Snooze** mantiene la sua impostazione separata.
 
@@ -38,7 +40,7 @@ Prima di qualsiasi avvio imposta in quel nuovo `compose.env` anche `SIMPASTIL_VE
 
 ## Build e verifiche
 
-Il [workflow Lab](.github/workflows/lab.yml) compila un APK universale senza chiavi su GitHub Actions ed esegue i test del contratto e dell'API su PostgreSQL temporaneo. Per l'installazione occorre firmare localmente l'artefatto con `apksigner` e verificarlo con `apksigner verify --verbose --print-certs`. Conserva la stessa chiave Lab fuori dalla repo per i futuri aggiornamenti.
+Il [workflow Lab](.github/workflows/lab.yml) compila un APK universale senza chiavi su GitHub Actions ed esegue i test del contratto e dell'API su PostgreSQL temporaneo. Per l'installazione occorre firmare localmente l'artefatto con `apksigner` e verificarlo con `apksigner verify --verbose --print-certs`. Conserva la stessa chiave Lab fuori dalla repo per i futuri aggiornamenti. Il controllo facoltativo delle versioni GitHub presente nell'app è disattivato di default e punta ancora alle release ufficiali. Per aggiornare Lab usa sempre una build del fork.
 
 Per ripetere i test del client con la versione Flutter di `.fvmrc` esegui da `flutter_app` i comandi seguenti.
 
@@ -49,5 +51,6 @@ flutter test test/core/notifications test/core/doses/auto_miss_sweeper_test.dart
   test/core/widget/protected_widget_publication_test.dart test/core/projections/reminder_planning_test.dart \
   test/core/widget/headless_care_action_test.dart test/core/widget/widget_action_handler_test.dart \
   test/core/widget/widget_snapshot_test.dart test/core/projections/reminder_projection_test.dart \
-  test/core/medication/medication_repository_test.dart
+  test/core/medication/medication_repository_test.dart \
+  test/features/settings/presentation/settings_screen_test.dart
 ```
